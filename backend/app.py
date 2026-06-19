@@ -17,11 +17,11 @@ def get_students():
     Route to fetch all students from the database
     return: Array of student objects
     """
-    # TODO: replace with your implementation. This is a mock response
-    return jsonify([
-        {'course': 'COMP1531', 'id': 1, 'mark': 85, 'name': 'Alice Zhang'},
-        {'course': 'COMP1531', 'id': 2, 'mark': 72, 'name': 'Bob Smith'}
-    ]), 200
+    try: 
+        students = db.get_all_students()
+        return jsonify(students), 200
+    except Exception:
+        return jsonify({"error":"Could not retrieve students"}), 404
 
 
 @app.route("/students", methods=["POST"])
@@ -36,8 +36,16 @@ def create_student():
 
     # Getting the request body - replace with your implementation
     student_data = request.json
+    
+    name = student_data.get("name")
+    course = student_data.get("course")
+    mark = student_data.get("mark")
 
-    pass
+    try:
+        student = db.insert_student(name.strip(), course.strip(), mark)
+        return jsonify(student), 200
+    except Exception:
+        return jsonify({"error": "Failed to add student"}), 404
 
 
 @app.route("/students/<int:student_id>", methods=["PUT"])
@@ -49,7 +57,21 @@ def update_student(student_id):
     param mark: The mark the student received (from request body)
     return: The updated student if successful
     """
-    pass  # replace with your implementation
+    student_data = request.json
+    
+    name = student_data.get("name")
+    course = student_data.get("course")
+    mark = student_data.get("mark")
+    
+    student_exists = db.get_student_by_id(student_id)
+    if not student_exists:
+        return jsonify({"error": "No such student id exists"}), 404
+
+    try:
+        student = db.update_student(student_id, name=name.strip(), course=course.strip(), mark=mark)
+        return jsonify(student), 200
+    except Exception:
+        return jsonify({"error": "Failed to update student data"}), 404 
 
 
 @app.route("/students/<int:student_id>", methods=["DELETE"])
@@ -58,7 +80,16 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    pass  # replace with your implementation
+    
+    student_exists = db.get_student_by_id(student_id)
+    if not student_exists:
+        return jsonify({"error": "No such student id exists"}), 404
+    
+    try:
+        result = db.delete_student(student_id)
+        return jsonify(result), 200
+    except Exception:
+        return jsonify({"error": "Could not delete student"}), 404
 
 
 @app.route("/stats")
@@ -67,7 +98,22 @@ def get_stats():
     Route to show the stats of all student marks 
     return: An object with the stats (count, average, min, max)
     """
-    pass  # replace with your implementation
+    
+    try:
+        students = db.get_all_students()
+        
+        if not students:
+            return jsonify({"error": "There are no students in the database"}), 404
+        
+        marks = [student["mark"] for student in students]
+        s_count = len(marks)
+        s_average = (sum(marks) / len(marks))
+        s_min = min(marks)
+        s_max = max(marks)
+        stats = {"count": s_count, "average": s_average, "min": s_min, "max": s_max}
+        return jsonify(stats), 200
+    except Exception:
+        return jsonify({"error": "Failed to get student statistics"}), 404
 
 
 @app.route("/")
